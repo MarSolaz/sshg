@@ -109,7 +109,7 @@ startDesc:'Win Severus’s heart before he hides in the dungeons. Tap <b style="
 startBtn:'Charm Severus!',menuBtn:'Menu',livesAria:'Lives remaining',scoreAria:'Hearts landed successfully',
 finalScoreLabel:'hearts landed successfully',restartBtn:'Play again',badgeFull:'Pink bar at 100%!',
 titleFull:'“All love! <3”',subFull:'Severus stopped completely, swept off his feet by your hearts.',
-badgePct:p=>`${Math.round(p)}% on the pink bar`,title70:'“What are you up to, Miss Granger?”',
+badgePct:p=>`${Math.round(p)}% on the pink bar`,title70:'“What are you up to, Miss?”',
 sub70:'He’s blushing, though trying hard to keep his composure.',title50:'“See me in my office.”',
 sub50:'His scowl faded, yet he isn’t giving in quite yet.',titleLow:'“10 points from Gryffindor!”',
 subLow:'You didn’t reach halfway on the pink bar before running out of lives.'}};
