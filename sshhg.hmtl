@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sevmione — Juego Minimalista</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #141118;
+      font-family: 'Inter', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .font-comic {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .vector-card {
+      background: #fff9f5;
+      border: 4px solid #141118;
+      box-shadow: 0 10px 0 #141118, 0 22px 45px rgba(0, 0, 0, 0.45);
+    }
+    .vector-btn {
+      border: 3.5px solid #141118;
+      box-shadow: 0 5px 0 #141118;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .vector-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #141118;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full">
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD Minimalista Vectorial -->
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-10 px-4 py-4 sm:px-8 sm:py-6 flex items-center justify-between pointer-events-none">
+    <!-- Contador de corazones impactados -->
+    <div id="scoreCard" class="flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#fff9f5] border-[3px] border-[#141118] shadow-[0_4px_0_#141118]">
+      <svg class="w-6 h-6 text-[#d62839]" viewBox="0 0 24 24" fill="currentColor" stroke="#141118" stroke-width="2">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <span id="scoreDisplay" class="font-comic text-xl font-bold text-[#141118]">0</span>
+    </div>
+
+    <!-- 3 Vidas de Hermione (corazones) + Botón de Menú -->
+    <div class="flex items-center gap-3 pointer-events-auto">
+      <div id="livesBox" class="px-3.5 py-2 rounded-2xl bg-[#fff9f5] border-[3px] border-[#141118] shadow-[0_4px_0_#141118] flex items-center gap-1.5" aria-label="Vidas restantes">
+        <span id="livesContainer" class="flex items-center gap-1.5"></span>
+      </div>
+      <button id="menuBtn" type="button"
+        class="vector-btn px-3.5 py-2 rounded-2xl bg-[#f4a261] font-comic text-xs sm:text-sm font-bold text-[#141118] cursor-pointer">
+        Menú
+      </button>
+    </div>
+  </div>
+
+  <!-- Pantalla de Inicio -->
+  <div id="startOverlay" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/35 backdrop-blur-[2px]">
+    <div class="vector-card rounded-3xl max-w-md w-full px-7 py-7 sm:px-9 sm:py-9 text-center relative">
+      <!-- Selector de Idioma ENGLISH / ESPAÑOL -->
+      <div class="flex items-center justify-center gap-2 mb-4" role="group" aria-label="Language / Idioma">
+        <button id="langEnBtn" type="button"
+          class="vector-btn px-3.5 py-1.5 rounded-xl bg-[#fff9f5] text-[#141118] font-comic text-xs font-bold tracking-wider cursor-pointer">
+          ENGLISH
+        </button>
+        <button id="langEsBtn" type="button"
+          class="vector-btn px-3.5 py-1.5 rounded-xl bg-[#f4a261] text-[#141118] font-comic text-xs font-bold tracking-wider cursor-pointer">
+          ESPAÑOL
+        </button>
+      </div>
+
+      <div id="startBadge" class="inline-block px-3 py-1 rounded-full bg-[#d62839] text-white font-comic text-xs uppercase tracking-widest border-2 border-[#141118] mb-3">
+        Edición Chibi · Un Solo Botón
+      </div>
+      <h1 class="font-comic text-4xl sm:text-5xl font-bold text-[#141118] tracking-tight mb-2">
+        SEVMIONE
+      </h1>
+      <p id="startDesc" class="text-sm sm:text-base text-[#3b3340] leading-relaxed mb-6">
+        Atrapa el corazón de Severus antes de que se esconda en las mazmorras. Tocá <span class="font-bold text-[#d62839]">clic, pantalla o espacio</span> para saltar calderos y lanzarle corazones.
+      </p>
+
+      <button id="startBtn" type="button"
+        class="vector-btn w-full py-3.5 px-6 rounded-2xl bg-[#d62839] text-white font-comic font-bold text-lg tracking-wide hover:bg-[#e03142] cursor-pointer">
+        ¡Enamorar a Severus!
+      </button>
+    </div>
+  </div>
+
+  <!-- Pantalla Final -->
+  <div id="endOverlay" class="hidden fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+    <div class="vector-card rounded-3xl max-w-sm w-full px-7 py-8 text-center">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full bg-[#1b4332] text-white font-comic text-xs uppercase tracking-widest border-2 border-[#141118] mb-2">
+        ¡3 calderos chocados!
+      </div>
+      <h2 id="endTitle" class="font-comic text-2xl sm:text-3xl font-bold text-[#141118] mb-2 leading-snug">
+        «10 puntos menos para Gryffindor!»
+      </h2>
+      <p id="endSubtitle" class="text-sm text-[#4a4150] mb-6">
+        Severus logró frenarte con sus calderos burbujeantes.
+      </p>
+
+      <div class="py-4 px-5 rounded-2xl bg-[#ffedd8] border-[3px] border-[#141118] mb-6">
+        <div id="finalScore" class="font-comic text-5xl font-bold text-[#d62839] leading-none mb-1">0</div>
+        <div id="finalScoreLabel" class="text-xs font-bold uppercase tracking-widest text-[#141118]">corazones lanzados con éxito</div>
+      </div>
+
+      <button id="restartBtn" type="button"
+        class="vector-btn w-full py-3.5 px-6 rounded-2xl bg-[#d62839] text-white font-comic font-bold text-lg hover:bg-[#e03142] cursor-pointer">
+        Jugar de nuevo
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * SEVMIONE — Minijuego minimalista estilo Pucca & Garu
+     * - Selector de idioma ENGLISH / ESPAÑOL en la pantalla de inicio.
+     * - Severus arroja calderos y Peeves aparece de la nada de vez en cuando restando 1 vida si choca.
+     * - Al alcanzar el 100% de la barra rosa, Severus se detiene, Hermione corre a alcanzarlo y chocan en un estallido de corazones antes del cartel final.
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const hud = document.getElementById('hud');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const livesBox = document.getElementById('livesBox');
+    const livesContainer = document.getElementById('livesContainer');
+    const startOverlay = document.getElementById('startOverlay');
+    const endOverlay = document.getElementById('endOverlay');
+    const startBadge = document.getElementById('startBadge');
+    const startDesc = document.getElementById('startDesc');
+    const endBadge = document.getElementById('endBadge');
+    const endTitle = document.getElementById('endTitle');
+    const endSubtitle = document.getElementById('endSubtitle');
+    const finalScoreEl = document.getElementById('finalScore');
+    const finalScoreLabel = document.getElementById('finalScoreLabel');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const menuBtn = document.getElementById('menuBtn');
+    const langEnBtn = document.getElementById('langEnBtn');
+    const langEsBtn = document.getElementById('langEsBtn');
+
+    // Traducciones completas ENGLISH / ESPAÑOL
+    const I18N = {
+      es: {
+        title: 'Sevmione — Juego Minimalista',
+        startBadge: 'Edición Chibi · Un Solo Botón',
+        startDesc: 'Atrapa el corazón de Severus antes de que se esconda en las mazmorras. Tocá <span class="font-bold text-[#d62839]">clic, pantalla o espacio</span> para saltar calderos y lanzarle corazones.',
+        startBtn: '¡Enamorar a Severus!',
+        menuBtn: 'Menú',
+        livesAria: 'Vidas restantes',
+        scoreAria: 'Corazones lanzados con éxito',
+        finalScoreLabel: 'corazones lanzados con éxito',
+        restartBtn: 'Jugar de nuevo',
+        badgeFull: '¡Barra rosa al 100%!',
+        titleFull: '«¡Todo amor! <3»',
+        subFull: 'Severus se detuvo por completo, rendido ante tus corazones.',
+        badgePct: (pct) => `${Math.round(pct)}% en la barra rosa`,
+        title70: '«¿Qué pretende, señorita Granger?»',
+        sub70: 'Está sonrojado, aunque intenta mantener la compostura.',
+        title50: '«La espero en mi despacho»',
+        sub50: 'Se le fue el ceño fruncido, pero todavía no se rinde.',
+        titleLow: '«10 puntos menos para Gryffindor!»',
+        subLow: 'No alcanzó la mitad de la barra rosa antes de perder sus vidas.'
+      },
+      en: {
+        title: 'Sevmione — Minimalist Game',
+        startBadge: 'Chibi Edition · One Button',
+        startDesc: 'Win Severus’s heart before he hides in the dungeons. Tap <span class="font-bold text-[#d62839]">click, screen, or space</span> to hop over cauldrons and shoot hearts.',
+        startBtn: 'Charm Severus!',
+        menuBtn: 'Menu',
+        livesAria: 'Lives remaining',
+        scoreAria: 'Hearts landed successfully',
+        finalScoreLabel: 'hearts landed successfully',
+        restartBtn: 'Play again',
+        badgeFull: 'Pink bar at 100%!',
+        titleFull: '“All love! <3”',
+        subFull: 'Severus stopped completely, completely swept off his feet by your hearts.',
+        badgePct: (pct) => `${Math.round(pct)}% on the pink bar`,
+        title70: '“What are you up to, Miss Granger?”',
+        sub70: 'He’s blushing, though trying hard to keep his composure.',
+        title50: '“See me in my office.”',
+        sub50: 'His scowl faded, yet he isn’t giving in quite yet.',
+        titleLow: '“10 points from Gryffindor!”',
+        subLow: 'You didn’t reach halfway on the pink bar before running out of lives.'
+      }
+    };
+
+    let currentLang = 'es';
+    let lastEndReason = 'lives';
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'es';
+      const t = I18N[currentLang];
+
+      document.documentElement.lang = currentLang;
+      document.title = t.title;
+      startBadge.textContent = t.startBadge;
+      startDesc.innerHTML = t.startDesc;
+      startBtn.textContent = t.startBtn;
+      menuBtn.textContent = t.menuBtn;
+      livesBox.setAttribute('aria-label', t.livesAria);
+      scoreDisplay.setAttribute('aria-label', t.scoreAria);
+      finalScoreLabel.textContent = t.finalScoreLabel;
+      restartBtn.textContent = t.restartBtn;
+
+      if (currentLang === 'en') {
+        langEnBtn.className = 'vector-btn px-3.5 py-1.5 rounded-xl bg-[#f4a261] text-[#141118] font-comic text-xs font-bold tracking-wider cursor-pointer';
+        langEsBtn.className = 'vector-btn px-3.5 py-1.5 rounded-xl bg-[#fff9f5] text-[#141118] font-comic text-xs font-bold tracking-wider cursor-pointer';
+      } else {
+        langEsBtn.className = 'vector-btn px-3.5 py-1.5 rounded-xl bg-[#f4a261] text-[#141118] font-comic text-xs font-bold tracking-wider cursor-pointer';
+        langEnBtn.className = 'vector-btn px-3.5 py-1.5 rounded-xl bg-[#fff9f5] text-[#141118] font-comic text-xs font-bold tracking-wider cursor-pointer';
+      }
+
+      if (!endOverlay.classList.contains('hidden')) {
+        populateEndScreenText(lastEndReason);
+      }
+    }
+
+    langEnBtn.addEventListener('click', () => applyLanguage('en'));
+    langEsBtn.addEventListener('click', () => applyLanguage('es'));
+
+    let width = 0;
+    let height = 0;
+    let floorY = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let gameState = 'menu'; // 'menu' | 'playing' | 'victory_approach' | 'ended'
+    let score = 0;
+    let lives = 3;
+    let maxLoveReached = 0;
+    let scrollSpeed = 245;
+    let bgOffset = 0;
+    let shakeTimer = 0;
+    let charScale = 1.38;
+    let victoryBurstDone = false;
+    let victoryEndDelay = 0;
+
+    function getSurfaceYAt(_screenX) {
+      return floorY;
+    }
+
+    // Personaje 1: Hermione chibi
+    const hermione = {
+      x: 0,
+      y: 0,
+      jumpOffset: 0,
+      vy: 0,
+      vxBoost: 0,
+      grounded: true,
+      runCycle: 0,
+      heartEyesTimer: 0,
+      invulnTimer: 0,
+      chargeMeter: 0,
+      shotsRemaining: 0
+    };
+
+    // Personaje 2: Severus Snape chibi
+    const snape = {
+      x: 0,
+      y: 0,
+      baseX: 0,
+      bobPhase: 0,
+      dodgeOffsetY: 0,
+      dodgeTargetY: 0,
+      dodgeTimer: 0,
+      capeWave: 0,
+      loveMeter: 0,
+      throwAnimTimer: 0
+    };
+
+    let cauldrons = [];
+    let shotHearts = [];
+    let hearts = [];
+    let peevesList = [];
+    let throwTimer = 1.25;
+    let peevesSpawnTimer = 4.2;
+    let lastTimestamp = 0;
+
+    // Audio sintetizado
+    let audioCtx = null;
+    const HEDWIG_NOTES = [
+      659.25, 880.00, 1046.50, 987.77,
+      880.00, 1318.51, 1174.66, 987.77,
+      880.00, 1046.50, 987.77, 783.99
+    ];
+    let hedwigStep = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playHarmonicShot() {
+      try {
+        const ctxAudio = ensureAudioContext();
+        const now = ctxAudio.currentTime;
+        const baseFreq = HEDWIG_NOTES[hedwigStep % HEDWIG_NOTES.length];
+        hedwigStep++;
+
+        [baseFreq, baseFreq * 1.5].forEach((freq, idx) => {
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.006, now + 0.42);
+
+          const peak = idx === 0 ? 0.085 : 0.025;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    function playVictoryBurstChime() {
+      try {
+        const ctxAudio = ensureAudioContext();
+        const now = ctxAudio.currentTime;
+        const chordNotes = [880.00, 1046.50, 1318.51, 1760.00];
+        chordNotes.forEach((freq, idx) => {
+          const start = now + idx * 0.065;
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.linearRampToValueAtTime(0.075, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.72);
+
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+          osc.start(start);
+          osc.stop(start + 0.76);
+        });
+      } catch (e) {}
+    }
+
+    function playSoftHit() {
+      try {
+        const ctxAudio = ensureAudioContext();
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(130, now + 0.25);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } catch (e) {}
+    }
+
+    function renderLivesHUD() {
+      livesContainer.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const alive = i < lives;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('class', `w-5 h-5 transition-transform duration-200 ${alive ? 'text-[#d62839] scale-100' : 'text-[#d6c7d4] scale-90 opacity-50'}`);
+        svg.innerHTML = `<path fill="currentColor" stroke="#141118" stroke-width="2" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>`;
+        livesContainer.appendChild(svg);
+      }
+    }
+
+    function spawnHearts(x, y, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 45 + Math.random() * 85;
+        hearts.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 35,
+          size: 7 + Math.random() * 6,
+          life: 1,
+          rot: (Math.random() - 0.5) * 0.5
+        });
+      }
+    }
+
+    function resize() {
+      width = window.innerWidth || document.documentElement.clientWidth || 800;
+      height = window.innerHeight || document.documentElement.clientHeight || 600;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      floorY = height - Math.max(108, Math.min(156, height * 0.2));
+      charScale = Math.max(1.24, Math.min(1.56, Math.min(width / 760, height / 540) * 1.38));
+
+      hermione.x = Math.max(84, Math.min(185, width * 0.17));
+      const hGround = getSurfaceYAt(hermione.x + hermione.vxBoost);
+      if (hermione.grounded || hermione.y === 0) {
+        hermione.y = hGround;
+        hermione.jumpOffset = 0;
+      }
+
+      snape.baseX = Math.min(width - 96, Math.max(hermione.x + 230, width * 0.77));
+      if (snape.x === 0) {
+        snape.x = snape.baseX;
+      } else {
+        snape.x = Math.min(width - 76, Math.max(hermione.x + 170, snape.x));
+      }
+      snape.y = getSurfaceYAt(snape.x);
+    }
+
+    window.addEventListener('resize', resize);
+
+    function spawnCauldron() {
+      const startX = snape.x - 28 * charScale;
+      const startY = snape.y - 76 * charScale;
+      cauldrons.push({
+        x: startX,
+        y: startY,
+        vx: -(scrollSpeed * 0.92 + Math.random() * 55),
+        vy: -145 - Math.random() * 45,
+        radius: 17 * Math.min(1.25, charScale * 0.92),
+        rot: 0,
+        rotSpeed: -4.2 - Math.random() * 2.2,
+        hit: false
+      });
+      snape.throwAnimTimer = 0.35;
+    }
+
+    // Peeves aparece de la nada de vez en cuando y puede chocar a Hermione restándole 1 vida
+    function spawnPeeves() {
+      const appearX = Math.min(width - 90, Math.max(hermione.x + 210, width * (0.48 + Math.random() * 0.34)));
+      const appearY = floorY - (52 + Math.random() * 72);
+      const willSwoop = Math.random() < 0.78;
+      peevesList.push({
+        x: appearX,
+        y: appearY,
+        baseY: appearY,
+        vx: -(scrollSpeed * 0.88 + 75),
+        vy: 0,
+        phase: Math.random() * Math.PI * 2,
+        popTimer: 0.45,
+        swoopTriggered: false,
+        willSwoop,
+        radius: 18 * Math.min(1.2, charScale * 0.9),
+        hit: false
+      });
+    }
+
+    function shootHeart() {
+      const launchX = hermione.x + hermione.vxBoost + 26 * charScale;
+      const launchY = hermione.y - 44 * charScale;
+      shotHearts.push({
+        x: launchX,
+        y: launchY,
+        vx: 450,
+        vy: 0,
+        size: 12 * Math.min(1.25, charScale * 0.9),
+        wobblePhase: Math.random() * Math.PI * 2
+      });
+      playHarmonicShot();
+    }
+
+    function triggerAction() {
+      if (gameState !== 'playing') return;
+
+      if (hermione.grounded) {
+        hermione.vy = -540;
+        hermione.grounded = false;
+      } else {
+        hermione.vxBoost = Math.min(55, hermione.vxBoost + 22);
+      }
+
+      if (hermione.chargeMeter >= 100 && hermione.shotsRemaining > 0) {
+        shootHeart();
+        hermione.shotsRemaining--;
+        if (hermione.shotsRemaining <= 0) {
+          hermione.shotsRemaining = 0;
+          hermione.chargeMeter = 0;
+        }
+      }
+    }
+
+    function startGame() {
+      score = 0;
+      lives = 3;
+      maxLoveReached = 0;
+      hedwigStep = 0;
+      cauldrons = [];
+      shotHearts = [];
+      hearts = [];
+      peevesList = [];
+      throwTimer = 1.1;
+      peevesSpawnTimer = 3.8 + Math.random() * 1.8;
+      shakeTimer = 0;
+      victoryBurstDone = false;
+      victoryEndDelay = 0;
+
+      scoreDisplay.textContent = '0';
+      renderLivesHUD();
+
+      resize();
+      hermione.vxBoost = 0;
+      hermione.jumpOffset = 0;
+      hermione.vy = 0;
+      hermione.y = getSurfaceYAt(hermione.x);
+      hermione.grounded = true;
+      hermione.invulnTimer = 0;
+      hermione.heartEyesTimer = 0;
+      hermione.chargeMeter = 0;
+      hermione.shotsRemaining = 0;
+
+      snape.x = snape.baseX;
+      snape.y = getSurfaceYAt(snape.x);
+      snape.dodgeOffsetY = 0;
+      snape.dodgeTargetY = 0;
+      snape.dodgeTimer = 0;
+      snape.loveMeter = 0;
+      snape.throwAnimTimer = 0;
+
+      gameState = 'playing';
+      startOverlay.classList.add('hidden');
+      endOverlay.classList.add('hidden');
+      hud.classList.remove('hidden');
+    }
+
+    function startVictoryApproach() {
+      if (gameState !== 'playing') return;
+      gameState = 'victory_approach';
+      shakeTimer = 0;
+      victoryBurstDone = false;
+      victoryEndDelay = 0;
+      cauldrons = [];
+      peevesList = [];
+      snape.dodgeTargetY = 0;
+      snape.dodgeTimer = 0;
+      snape.throwAnimTimer = 0;
+      hermione.invulnTimer = 2.0;
+      hermione.heartEyesTimer = 3.0;
+    }
+
+    function populateEndScreenText(reason) {
+      const t = I18N[currentLang];
+      const pct = maxLoveReached;
+      if (pct >= 100 || reason === 'love') {
+        endBadge.textContent = t.badgeFull;
+        endTitle.textContent = t.titleFull;
+        endSubtitle.textContent = t.subFull;
+      } else if (pct >= 70) {
+        endBadge.textContent = t.badgePct(pct);
+        endTitle.textContent = t.title70;
+        endSubtitle.textContent = t.sub70;
+      } else if (pct >= 50) {
+        endBadge.textContent = t.badgePct(pct);
+        endTitle.textContent = t.title50;
+        endSubtitle.textContent = t.sub50;
+      } else {
+        endBadge.textContent = t.badgePct(pct);
+        endTitle.textContent = t.titleLow;
+        endSubtitle.textContent = t.subLow;
+      }
+    }
+
+    function endGame(reason = 'lives') {
+      if (gameState === 'ended') return;
+      gameState = 'ended';
+      lastEndReason = reason;
+      shakeTimer = 0;
+      hermione.vxBoost = 0;
+      hermione.vy = 0;
+      snape.dodgeTargetY = 0;
+      cauldrons = [];
+      shotHearts = [];
+      peevesList = [];
+      hud.classList.add('hidden');
+      finalScoreEl.textContent = String(score);
+      populateEndScreenText(reason);
+      endOverlay.classList.remove('hidden');
+    }
+
+    function returnToMenu() {
+      gameState = 'menu';
+      hud.classList.add('hidden');
+      endOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    menuBtn.addEventListener('click', returnToMenu);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (gameState === 'playing') {
+        triggerAction();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (gameState === 'playing' && !e.repeat) {
+          triggerAction();
+        } else if (gameState === 'menu' && !e.repeat) {
+          startGame();
+        }
+      }
+    });
+
+    function drawHeartShape(x, y, size, fill = '#ff4d79', stroke = '#141118', lineWidth = 2.2, rot = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      const s = size / 12;
+      ctx.beginPath();
+      ctx.moveTo(0, 4 * s);
+      ctx.bezierCurveTo(-10 * s, -4 * s, -12 * s, -12 * s, -5 * s, -12 * s);
+      ctx.bezierCurveTo(-1.5 * s, -12 * s, 0, -9 * s, 0, -7 * s);
+      ctx.bezierCurveTo(0, -9 * s, 1.5 * s, -12 * s, 5 * s, -12 * s);
+      ctx.bezierCurveTo(12 * s, -12 * s, 10 * s, -4 * s, 0, 4 * s);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke && lineWidth > 0) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0.0, '#3b2448');
+      sky.addColorStop(0.32, '#8c3f5d');
+      sky.addColorStop(0.64, '#df7a5e');
+      sky.addColorStop(1.0, '#f9c784');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      const sunX = width * 0.66;
+      const sunY = floorY - 36;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, Math.max(width, height) * 0.42);
+      sunGlow.addColorStop(0, 'rgba(255, 245, 204, 0.92)');
+      sunGlow.addColorStop(0.32, 'rgba(255, 198, 128, 0.48)');
+      sunGlow.addColorStop(0.7, 'rgba(224, 112, 104, 0.16)');
+      sunGlow.addColorStop(1, 'rgba(224, 112, 104, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, 0, width, height);
+
+      const archSpacing = 250;
+      const archOffset = (bgOffset * 0.22) % archSpacing;
+      for (let x = -archSpacing - archOffset; x < width + archSpacing * 2; x += archSpacing) {
+        const baseArchY = getSurfaceYAt(x + archSpacing * 0.5);
+        ctx.fillStyle = 'rgba(54, 28, 56, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(x, height);
+        ctx.lineTo(x, baseArchY - 190);
+        ctx.quadraticCurveTo(x + archSpacing * 0.5, baseArchY - 275, x + archSpacing, baseArchY - 190);
+        ctx.lineTo(x + archSpacing, height);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 214, 138, 0.18)';
+        ctx.beginPath();
+        ctx.roundRect(x + archSpacing * 0.5 - 16, baseArchY - 165, 32, 54, 16);
+        ctx.fill();
+      }
+
+      const torchSpacing = 220;
+      const torchOffset = bgOffset % torchSpacing;
+      for (let x = -torchSpacing - torchOffset; x < width + torchSpacing; x += torchSpacing) {
+        const sy = getSurfaceYAt(x + 28);
+        const postTop = sy - 74;
+
+        ctx.strokeStyle = 'rgba(36, 20, 38, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + 28, sy);
+        ctx.lineTo(x + 28, postTop);
+        ctx.stroke();
+
+        const flameGrad = ctx.createRadialGradient(x + 28, postTop - 4, 2, x + 28, postTop - 4, 28);
+        flameGrad.addColorStop(0, 'rgba(255, 244, 186, 0.9)');
+        flameGrad.addColorStop(0.45, 'rgba(255, 165, 82, 0.42)');
+        flameGrad.addColorStop(1, 'rgba(255, 120, 70, 0)');
+        ctx.fillStyle = flameGrad;
+        ctx.beginPath();
+        ctx.arc(x + 28, postTop - 4, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(x + 28, postTop - 4, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const stepWidth = 28;
+      ctx.save();
+      ctx.beginPath();
+      for (let sx = -stepWidth; sx <= width + stepWidth * 2; sx += stepWidth) {
+        const sy = getSurfaceYAt(sx);
+        if (sx === -stepWidth) {
+          ctx.moveTo(sx, sy);
+        } else {
+          ctx.lineTo(sx, sy);
+          ctx.lineTo(sx, sy + 14);
+        }
+      }
+      ctx.lineTo(width + stepWidth * 2, height);
+      ctx.lineTo(-stepWidth, height);
+      ctx.closePath();
+
+      const stairGrad = ctx.createLinearGradient(0, floorY - 36, 0, height);
+      stairGrad.addColorStop(0, '#f3c69f');
+      stairGrad.addColorStop(0.35, '#c98882');
+      stairGrad.addColorStop(1, '#5b344d');
+      ctx.fillStyle = stairGrad;
+      ctx.fill();
+
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let sx = -stepWidth; sx <= width + stepWidth * 2; sx += stepWidth) {
+        const sy = getSurfaceYAt(sx);
+        if (sx === -stepWidth) {
+          ctx.moveTo(sx, sy);
+        } else {
+          ctx.lineTo(sx, sy);
+          ctx.lineTo(sx, sy + 13);
+        }
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(20, 17, 24, 0.28)';
+      ctx.lineWidth = 2;
+      for (let sx = -stepWidth; sx <= width + stepWidth * 2; sx += stepWidth) {
+        const sy = getSurfaceYAt(sx);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy + 13);
+        ctx.lineTo(sx - 18, sy + 44);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHermione() {
+      const blink = hermione.invulnTimer > 0 && Math.floor(hermione.invulnTimer * 18) % 2 === 0;
+      ctx.save();
+      if (blink) ctx.globalAlpha = 0.45;
+
+      const x = hermione.x + hermione.vxBoost;
+      const y = hermione.y - hermione.jumpOffset;
+      const stride = hermione.grounded ? Math.sin(hermione.runCycle) : 0.6;
+      const bob = hermione.grounded ? Math.abs(Math.cos(hermione.runCycle)) * 4 : -4;
+
+      ctx.translate(x, y - bob);
+      ctx.scale(charScale, charScale);
+
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+
+      const leg1X = stride * 6.5;
+      const leg2X = -stride * 6.5;
+      ctx.beginPath();
+      ctx.moveTo(-4, -12);
+      ctx.lineTo(-4 + leg1X, -2);
+      ctx.moveTo(4, -12);
+      ctx.lineTo(4 + leg2X, -2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#262133';
+      ctx.beginPath();
+      ctx.moveTo(-13, -11);
+      ctx.lineTo(13, -11);
+      ctx.lineTo(11, -28);
+      ctx.lineTo(-11, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#d62839';
+      ctx.beginPath();
+      ctx.roundRect(-13, -30, 26, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      const scarfWave = Math.sin(hermione.runCycle * 1.3) * 5;
+      ctx.fillStyle = '#f4a261';
+      ctx.beginPath();
+      ctx.moveTo(-8, -23);
+      ctx.quadraticCurveTo(-18, -19 + scarfWave, -22, -11 + scarfWave);
+      ctx.lineTo(-15, -9 + scarfWave);
+      ctx.quadraticCurveTo(-12, -15 + scarfWave, -4, -23);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const headY = -43;
+      ctx.fillStyle = '#7c482b';
+      ctx.beginPath();
+      ctx.arc(-14.5, headY - 9.5, 8.2, 0, Math.PI * 2);
+      ctx.arc(14.5, headY - 9.5, 8.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, headY, 16.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffe5d4';
+      ctx.beginPath();
+      ctx.arc(1.5, headY + 1.5, 13.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#7c482b';
+      ctx.beginPath();
+      ctx.moveTo(-12, headY - 3.5);
+      ctx.quadraticCurveTo(-4, headY - 13, 4.5, headY - 5.5);
+      ctx.quadraticCurveTo(9.5, headY - 12, 14, headY - 3.5);
+      ctx.lineTo(13, headY - 10);
+      ctx.lineTo(-12, headY - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (hermione.heartEyesTimer > 0) {
+        drawHeartShape(-3, headY + 2.5, 8.2, '#ff4d79', '#141118', 1.5);
+        drawHeartShape(7.2, headY + 2.5, 8.2, '#ff4d79', '#141118', 1.5);
+      } else {
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.arc(-3, headY + 2.5, 2.7, 0, Math.PI * 2);
+        ctx.arc(7.2, headY + 2.5, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-3.8, headY + 1.4, 1.1, 0, Math.PI * 2);
+        ctx.arc(6.4, headY + 1.4, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(2.2, headY + 6.2, 3.8, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(7, -25);
+      ctx.lineTo(18, -21);
+      ctx.stroke();
+
+      ctx.restore();
+
+      const barW = 74;
+      const barH = 10;
+      const barX = x - barW / 2;
+      const barY = y - 76 * charScale;
+      const ready = hermione.chargeMeter >= 100 && hermione.shotsRemaining > 0;
+
+      ctx.save();
+      ctx.fillStyle = '#fff9f5';
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillRatio = Math.max(0, Math.min(1, hermione.chargeMeter / 100));
+      if (fillRatio > 0) {
+        ctx.fillStyle = ready ? '#ff4d79' : '#f4a261';
+        ctx.beginPath();
+        ctx.roundRect(barX + 1.5, barY + 1.5, Math.max(2, (barW - 3) * fillRatio), barH - 3, 3.5);
+        ctx.fill();
+      }
+
+      if (ready) {
+        for (let i = 0; i < 3; i++) {
+          const dotX = x - 16 + i * 16;
+          const activeShot = i < hermione.shotsRemaining;
+          drawHeartShape(dotX, barY - 10, 7.5, activeShot ? '#ff4d79' : '#e5d5e0', '#141118', 1.4);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawSnape() {
+      const x = snape.x;
+      const y = snape.y + snape.dodgeOffsetY;
+      const bob = Math.sin(snape.bobPhase) * 2.5;
+      const love = snape.loveMeter;
+
+      ctx.save();
+      ctx.translate(x, y - bob);
+      ctx.scale(charScale * 1.02, charScale * 1.12);
+
+      const capeLift = Math.sin(snape.capeWave) * 6;
+      ctx.fillStyle = '#181520';
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 3.2;
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(-8, -36);
+      ctx.quadraticCurveTo(20, -24 + capeLift * 0.5, 30, -2 + capeLift);
+      ctx.lineTo(-10, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#221d2e';
+      ctx.beginPath();
+      ctx.moveTo(-11, -2);
+      ctx.lineTo(11, -2);
+      ctx.lineTo(9.5, -38);
+      ctx.lineTo(-9.5, -38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const armAngle = snape.throwAnimTimer > 0 ? -0.85 : -0.25;
+      ctx.save();
+      ctx.translate(-7, -33);
+      ctx.rotate(armAngle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-14, 6);
+      ctx.stroke();
+      ctx.restore();
+
+      const headY = -51;
+
+      ctx.fillStyle = '#141118';
+      ctx.beginPath();
+      ctx.moveTo(-13.5, headY - 10);
+      ctx.quadraticCurveTo(0, headY - 19, 13.5, headY - 10);
+      ctx.lineTo(15, headY + 12);
+      ctx.lineTo(9.5, headY + 12);
+      ctx.lineTo(9.5, headY - 2);
+      ctx.lineTo(-9.5, headY - 2);
+      ctx.lineTo(-10, headY + 13);
+      ctx.lineTo(-15.5, headY + 13);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f3e5dc';
+      ctx.beginPath();
+      ctx.arc(0, headY + 0.5, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#141118';
+      ctx.beginPath();
+      ctx.arc(0, headY - 2.5, 12.5, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      if (love >= 70) {
+        const blushAlpha = Math.min(0.75, ((love - 70) / 30) * 0.55 + 0.25);
+        ctx.fillStyle = `rgba(255, 92, 138, ${blushAlpha})`;
+        ctx.beginPath();
+        ctx.ellipse(-6.5, headY + 3.5, 3.6, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(6.5, headY + 3.5, 3.6, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (love >= 100) {
+        drawHeartShape(-4.5, headY + 1, 7.5, '#ff4d79', '#141118', 1.3);
+        drawHeartShape(4.5, headY + 1, 7.5, '#ff4d79', '#141118', 1.3);
+      } else {
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.arc(-4.5, headY + 1, 2.3, 0, Math.PI * 2);
+        ctx.arc(4.5, headY + 1, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (love < 50) {
+          ctx.strokeStyle = '#141118';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-8, headY - 4.5);
+          ctx.lineTo(-1.8, headY - 1.8);
+          ctx.moveTo(8, headY - 4.5);
+          ctx.lineTo(1.8, headY - 1.8);
+          ctx.stroke();
+        } else if (love >= 70) {
+          ctx.strokeStyle = '#141118';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, headY + 6.5, 3.2, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+
+      const barW = 74;
+      const barH = 10;
+      const barX = x - barW / 2;
+      const barY = y - 86 * charScale;
+
+      ctx.save();
+      ctx.fillStyle = '#fff9f5';
+      ctx.strokeStyle = '#141118';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      const loveRatio = Math.max(0, Math.min(1, love / 100));
+      if (loveRatio > 0) {
+        ctx.fillStyle = '#ff5c8a';
+        ctx.beginPath();
+        ctx.roundRect(barX + 1.5, barY + 1.5, Math.max(2, (barW - 3) * loveRatio), barH - 3, 3.5);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawPeeves() {
+      for (const p of peevesList) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const s = Math.max(1.05, charScale * 0.96);
+        ctx.scale(s, s);
+
+        if (p.popTimer > 0) {
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 2.5;
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI * 2 * i) / 6 + p.popTimer * 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * 10, Math.sin(ang) * 10);
+            ctx.lineTo(Math.cos(ang) * 20, Math.sin(ang) * 20);
+            ctx.stroke();
+          }
+        }
+
+        const flap = Math.sin(p.phase * 3) * 5;
+        ctx.fillStyle = '#9b5de5';
+        ctx.strokeStyle = '#141118';
+        ctx.lineWidth = 2.8;
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(-7, -8);
+        ctx.quadraticCurveTo(-18, -14 + flap, -19, -2 + flap);
+        ctx.quadraticCurveTo(-12, 2, -7, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(7, -8);
+        ctx.quadraticCurveTo(18, -14 - flap, 19, -2 - flap);
+        ctx.quadraticCurveTo(12, 2, 7, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#72efdd';
+        ctx.beginPath();
+        ctx.moveTo(-9, 10);
+        ctx.lineTo(9, 10);
+        ctx.lineTo(7, -6);
+        ctx.lineTo(-7, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f15bb5';
+        ctx.beginPath();
+        ctx.arc(0, -14, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fee440';
+        ctx.beginPath();
+        ctx.moveTo(-9, -18);
+        ctx.lineTo(0, -30);
+        ctx.lineTo(9, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.arc(-3.5, -14, 2, 0, Math.PI * 2);
+        ctx.arc(3.5, -14, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(0, -10.5, 4.2, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawCauldrons() {
+      for (const c of cauldrons) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+
+        const r = c.radius;
+        ctx.fillStyle = '#ff70a6';
+        ctx.beginPath();
+        ctx.arc(-r * 0.35, -r * 0.95, r * 0.36, 0, Math.PI * 2);
+        ctx.arc(r * 0.15, -r * 1.15, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2b2538';
+        ctx.strokeStyle = '#141118';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0.12 * Math.PI, 0.88 * Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#3c344d';
+        ctx.beginPath();
+        ctx.roundRect(-r * 1.02, -r * 0.38, r * 2.04, r * 0.36, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawShotHearts() {
+      for (const s of shotHearts) {
+        drawHeartShape(s.x, s.y, s.size, '#ff4d79', '#141118', 2.2, Math.sin(s.wobblePhase) * 0.25);
+      }
+    }
+
+    function drawHearts() {
+      for (const h of hearts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, h.life));
+        drawHeartShape(h.x, h.y, h.size, '#ff4d79', '#141118', 1.8, h.rot);
+        ctx.restore();
+      }
+    }
+
+    function update(dt) {
+      const clampedDt = Math.min(dt, 0.05);
+
+      if (gameState === 'victory_approach') {
+        snape.dodgeTargetY = 0;
+        snape.dodgeOffsetY += (0 - snape.dodgeOffsetY) * Math.min(1, clampedDt * 10);
+        snape.bobPhase += clampedDt * 3.2;
+        snape.capeWave += clampedDt * 2.5;
+        snape.y = getSurfaceYAt(snape.x);
+
+        hermione.runCycle += clampedDt * 18;
+        hermione.heartEyesTimer = 2.0;
+
+        const targetX = snape.x - 16 * charScale;
+        const currentX = hermione.x + hermione.vxBoost;
+        const dx = targetX - currentX;
+
+        if (!victoryBurstDone) {
+          if (dx > 6) {
+            const stepMove = Math.min(dx, Math.max(340, scrollSpeed * 1.55) * clampedDt);
+            hermione.vxBoost += stepMove;
+          }
+          hermione.y = getSurfaceYAt(hermione.x + hermione.vxBoost);
+
+          if (!hermione.grounded) {
+            hermione.jumpOffset -= hermione.vy * clampedDt;
+            hermione.vy += 1350 * clampedDt;
+            if (hermione.jumpOffset <= 0) {
+              hermione.jumpOffset = 0;
+              hermione.vy = 0;
+              hermione.grounded = true;
+            }
+          }
+
+          if (dx <= 14) {
+            hermione.vxBoost = targetX - hermione.x;
+            hermione.jumpOffset = 0;
+            hermione.vy = 0;
+            hermione.grounded = true;
+            hermione.y = getSurfaceYAt(hermione.x + hermione.vxBoost);
+
+            victoryBurstDone = true;
+            victoryEndDelay = 1.1;
+
+            const meetX = (hermione.x + hermione.vxBoost + snape.x) * 0.5;
+            const meetY = snape.y - 34 * charScale;
+            spawnHearts(meetX, meetY, 28);
+            playVictoryBurstChime();
+          }
+        } else {
+          victoryEndDelay -= clampedDt;
+          if (victoryEndDelay <= 0) {
+            endGame('love');
+            return;
+          }
+        }
+
+        for (let i = hearts.length - 1; i >= 0; i--) {
+          const h = hearts[i];
+          h.x += h.vx * clampedDt;
+          h.y += h.vy * clampedDt;
+          h.vy += 95 * clampedDt;
+          h.life -= clampedDt * 0.85;
+          if (h.life <= 0) {
+            hearts.splice(i, 1);
+          }
+        }
+        return;
+      }
+
+      if (gameState !== 'playing') return;
+
+      bgOffset += scrollSpeed * clampedDt;
+      scrollSpeed = Math.min(390, 245 + score * 2.2);
+
+      if (shakeTimer > 0) {
+        shakeTimer = Math.max(0, shakeTimer - clampedDt);
+      }
+
+      if (hermione.heartEyesTimer > 0) {
+        hermione.heartEyesTimer = Math.max(0, hermione.heartEyesTimer - clampedDt);
+      }
+      if (hermione.invulnTimer > 0) {
+        hermione.invulnTimer = Math.max(0, hermione.invulnTimer - clampedDt);
+      }
+
+      if (hermione.chargeMeter < 100) {
+        hermione.chargeMeter = Math.min(100, hermione.chargeMeter + clampedDt * 20);
+        if (hermione.chargeMeter >= 100) {
+          hermione.shotsRemaining = 3;
+        }
+      }
+
+      hermione.vxBoost *= Math.pow(0.08, clampedDt);
+      const hX = hermione.x + hermione.vxBoost;
+      hermione.y = getSurfaceYAt(hX);
+
+      if (!hermione.grounded) {
+        hermione.jumpOffset -= hermione.vy * clampedDt;
+        hermione.vy += 1350 * clampedDt;
+        if (hermione.jumpOffset <= 0) {
+          hermione.jumpOffset = 0;
+          hermione.vy = 0;
+          hermione.grounded = true;
+        }
+      } else {
+        hermione.runCycle += clampedDt * 13.5;
+      }
+
+      snape.bobPhase += clampedDt * 4.2;
+      snape.capeWave += clampedDt * 5.2;
+      snape.y = getSurfaceYAt(snape.x);
+
+      if (snape.throwAnimTimer > 0) {
+        snape.throwAnimTimer = Math.max(0, snape.throwAnimTimer - clampedDt);
+      }
+
+      const loveFactor = snape.loveMeter / 100;
+      const moveScale = Math.max(0, 1 - loveFactor * 0.92);
+
+      if (snape.dodgeTimer > 0) {
+        snape.dodgeTimer = Math.max(0, snape.dodgeTimer - clampedDt);
+        if (snape.dodgeTimer === 0) {
+          snape.dodgeTargetY = 0;
+        }
+      }
+
+      const dodgeLerp = Math.min(1, clampedDt * 11);
+      snape.dodgeOffsetY += (snape.dodgeTargetY * moveScale - snape.dodgeOffsetY) * dodgeLerp;
+
+      const minSnapeX = hermione.x + 175;
+      const maxSnapeX = Math.max(minSnapeX + 20, width - 78);
+      const swayRange = Math.min(68, (maxSnapeX - minSnapeX) * 0.45) * moveScale;
+      const desiredSnapeX = snape.baseX + Math.sin(snape.bobPhase * 0.72) * swayRange;
+      snape.x = Math.min(maxSnapeX, Math.max(minSnapeX, desiredSnapeX));
+
+      throwTimer -= clampedDt;
+      if (throwTimer <= 0) {
+        spawnCauldron();
+        throwTimer = Math.max(0.88, 1.62 - score * 0.015) + Math.random() * 0.45;
+      }
+
+      peevesSpawnTimer -= clampedDt;
+      if (peevesSpawnTimer <= 0) {
+        spawnPeeves();
+        peevesSpawnTimer = 5.2 + Math.random() * 3.2;
+      }
+
+      const hCenterX = hX;
+      const hCenterY = hermione.y - hermione.jumpOffset - 26 * charScale;
+      const hHitRadius = 18 * charScale;
+
+      for (let i = cauldrons.length - 1; i >= 0; i--) {
+        const c = cauldrons[i];
+        c.x += c.vx * clampedDt;
+        c.y += c.vy * clampedDt;
+        c.vy += 430 * clampedDt;
+        c.rot += c.rotSpeed * clampedDt;
+
+        const cGround = getSurfaceYAt(c.x);
+        if (c.y + c.radius * 0.6 >= cGround && c.vy > 0) {
+          c.y = cGround - c.radius * 0.6;
+          c.vy = -195 - Math.random() * 65;
+          c.vx *= 0.94;
+        }
+
+        if (!c.hit && hermione.invulnTimer <= 0) {
+          const dx = c.x - hCenterX;
+          const dy = c.y - hCenterY;
+          const minDist = c.radius + hHitRadius * 0.72;
+          if (dx * dx + dy * dy < minDist * minDist) {
+            c.hit = true;
+            lives = Math.max(0, lives - 1);
+            hermione.invulnTimer = 1.1;
+            shakeTimer = 0.25;
+            renderLivesHUD();
+            playSoftHit();
+
+            if (lives <= 0) {
+              endGame('lives');
+              return;
+            }
+          }
+        }
+
+        if (c.x < -80 || c.y > height + 80) {
+          cauldrons.splice(i, 1);
+        }
+      }
+
+      for (let i = peevesList.length - 1; i >= 0; i--) {
+        const p = peevesList[i];
+        p.phase += clampedDt * 6.5;
+        if (p.popTimer > 0) {
+          p.popTimer = Math.max(0, p.popTimer - clampedDt);
+        }
+
+        p.x += p.vx * clampedDt;
+
+        if (p.willSwoop && !p.swoopTriggered && p.x < hX + 135 && p.x > hX - 20) {
+          p.swoopTriggered = true;
+          const targetCenterY = hermione.y - hermione.jumpOffset - 24 * charScale;
+          p.vy = (targetCenterY - p.y) * 2.4;
+        }
+
+        if (p.swoopTriggered) {
+          p.y += p.vy * clampedDt + Math.sin(p.phase) * 35 * clampedDt;
+        } else {
+          p.y = p.baseY + Math.sin(p.phase) * 22;
+        }
+
+        if (!p.hit && hermione.invulnTimer <= 0) {
+          const dx = p.x - hCenterX;
+          const dy = p.y - hCenterY;
+          const minDist = p.radius + hHitRadius * 0.75;
+          if (dx * dx + dy * dy < minDist * minDist) {
+            p.hit = true;
+            lives = Math.max(0, lives - 1);
+            hermione.invulnTimer = 1.15;
+            shakeTimer = 0.28;
+            renderLivesHUD();
+            playSoftHit();
+
+            if (lives <= 0) {
+              endGame('lives');
+              return;
+            }
+          }
+        }
+
+        if (p.x < -90 || p.y > height + 90) {
+          peevesList.splice(i, 1);
+        }
+      }
+
+      const sX = snape.x;
+      const sY = snape.y + snape.dodgeOffsetY - 34 * charScale;
+
+      for (let i = shotHearts.length - 1; i >= 0; i--) {
+        const s = shotHearts[i];
+        s.x += s.vx * clampedDt;
+        s.y += s.vy * clampedDt;
+        s.wobblePhase += clampedDt * 12;
+
+        const distToSnapeX = s.x - sX;
+        if (snape.loveMeter < 100 && distToSnapeX > -165 && distToSnapeX < -25 && Math.abs(s.y - sY) < 42) {
+          if (snape.dodgeTimer <= 0 && Math.random() < 0.72) {
+            const dir = s.y >= sY ? -1 : 1;
+            snape.dodgeTargetY = dir * 32;
+            snape.dodgeTimer = 0.36;
+          }
+        }
+
+        const dx = s.x - sX;
+        const dy = s.y - sY;
+        const hitRadius = 32 * charScale;
+        if (dx * dx + dy * dy < hitRadius * hitRadius) {
+          score += 1;
+          scoreDisplay.textContent = String(score);
+          hermione.heartEyesTimer = 0.75;
+
+          snape.loveMeter = Math.min(100, snape.loveMeter + 10);
+          maxLoveReached = Math.max(maxLoveReached, snape.loveMeter);
+          spawnHearts(sX, sY - 10, 9);
+
+          shotHearts.splice(i, 1);
+
+          if (snape.loveMeter >= 100) {
+            startVictoryApproach();
+            return;
+          }
+          continue;
+        }
+
+        if (s.x > width + 60) {
+          shotHearts.splice(i, 1);
+        }
+      }
+
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.x += h.vx * clampedDt;
+        h.y += h.vy * clampedDt;
+        h.vy += 120 * clampedDt;
+        h.life -= clampedDt * 1.15;
+        if (h.life <= 0) {
+          hearts.splice(i, 1);
+        }
+      }
+    }
+
+    function draw() {
+      ctx.save();
+      if (shakeTimer > 0 && gameState === 'playing') {
+        const mag = shakeTimer * 24;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      drawBackground();
+      drawSnape();
+      drawPeeves();
+      drawCauldrons();
+      drawShotHearts();
+      drawHermione();
+      drawHearts();
+
+      ctx.restore();
+    }
+
+    function loop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      update(dt);
+      draw();
+
+      requestAnimationFrame(loop);
+    }
+
+    applyLanguage('es');
+    resize();
+    renderLivesHUD();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
